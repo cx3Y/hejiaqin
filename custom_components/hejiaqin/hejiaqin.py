@@ -271,6 +271,15 @@ def plug_power_consumes_process(data, index=0):
     return status
 
     
+def _get_device_entry(device_registry, unique_id, config_entry_id):
+    """Look up a device entry without the deprecated async_get_device call."""
+    if config_entry_id and hasattr(device_registry, "async_get_device_by_identifier"):
+        return device_registry.async_get_device_by_identifier(
+            (DOMAIN, unique_id), config_entry_id
+        )
+    return device_registry.async_get_device(identifiers={(DOMAIN, unique_id)})
+
+
 class HejiaqinDevice(ABC):
     hass = None
     config = None
@@ -344,10 +353,9 @@ class HejiaqinDevice(ABC):
         """
         device_registry = dr.async_get(hass)
         assert entry.unique_id
-        device_entry = device_registry.async_get_device(
-            identifiers={(DOMAIN, entry.unique_id)}
-        )
-        assert device_entry
+        device_entry = _get_device_entry(device_registry, entry.unique_id, entry.entry_id)
+        if device_entry is None:
+            return
         device_registry.async_update_device(device_entry.id, name=entry.title)
         await hass.config_entries.async_reload(entry.entry_id)
 
@@ -450,10 +458,11 @@ class Plug(HejiaqinDevice, ABC):
         """Update the device and related entities."""
         device_registry = dr.async_get(self.hass)
 
-        device_entry = device_registry.async_get_device(
-            identifiers={(DOMAIN, self._unique_id)}
+        device_entry = _get_device_entry(
+            device_registry, self._unique_id, getattr(self, "config_entry_id", None)
         )
-        assert device_entry
+        if device_entry is None:
+            return
         device_registry.async_update_device(device_entry.id, sw_version=self.fw_version)
         # await self.hass.config_entries.async_reload(entry.entry_id)
 
