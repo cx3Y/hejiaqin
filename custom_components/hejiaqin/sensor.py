@@ -19,6 +19,7 @@ from homeassistant.const import (
 )
 import async_timeout
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.util import slugify
 
 from .const import DOMAIN, CONFIG, SL_DEVICES
 
@@ -167,7 +168,8 @@ class SunLoginHaSensor(SensorEntity, RestoreEntity):
         self.dp_id = sensorid
         self.entity_description = description
         self._coordinator = device.update_manager.coordinator
-        self.entity_id = f"{ENTITY_DOMAIN}.{self.device._unique_id}_{self.dp_id}"
+        object_id = slugify(f"{self.device._unique_id}_{self.dp_id}")
+        self.entity_id = f"{ENTITY_DOMAIN}.{object_id}"
 
         if description is None:
             # del self._attr_has_entity_name
